@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 import { BunContext, BunRuntime } from "@effect/platform-bun"
+import { ValidationError } from "@effect/cli"
 import { Effect, Layer } from "effect"
 import { cli } from "./cli.ts"
 import { GitWorktreeService } from "./services/GitWorktree.ts"
@@ -17,5 +18,12 @@ const MainLayer = Layer.merge(AppLayer, BunContext.layer)
 
 cli(process.argv).pipe(
   Effect.provide(MainLayer),
+  Effect.catchIf(
+    ValidationError.isValidationError,
+    (e) =>
+      ValidationError.isHelpRequested(e)
+        ? Effect.void
+        : Effect.sync(() => { process.exitCode = 1 }),
+  ),
   BunRuntime.runMain,
 )
