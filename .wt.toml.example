@@ -1,0 +1,16 @@
+# wt configuration file
+# Copy to .wt.toml in your repo root to customize
+
+[symlinks]
+# Patterns to symlink from main worktree into new worktrees
+patterns = ["node_modules", ".env", ".env.local"]
+
+[worktree]
+# Directory for worktrees (relative to repo root)
+dir = ".worktrees"
+
+[hooks]
+# Shell command to run after creating a worktree
+post_create = ""
+# Shell command to run before removing a worktree
+pre_remove = ""
