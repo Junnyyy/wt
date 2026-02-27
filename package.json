@@ -1,0 +1,21 @@
+{
+  "name": "da-nang",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@effect/cli": "^0.73.2",
+    "@effect/platform": "^0.94.5",
+    "@effect/platform-bun": "^0.87.1",
+    "effect": "^3.19.19",
+    "ink": "^6.8.0",
+    "react": "^19.2.4",
+    "smol-toml": "^1.6.0"
+  }
+}
