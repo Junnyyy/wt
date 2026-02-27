@@ -115,9 +115,15 @@ For more information, read the Bun API docs in `node_modules/bun-types/docs/**.m
 - Entry point: `src/index.ts` — composes `AppLayer` + `BunContext.layer` into `MainLayer`
 
 ### Key commands
-- `bun run src/index.ts` — run CLI directly
-- `bunx tsc --noEmit` — type check
-- `bun build ./src/index.ts --compile --outfile wt` — build standalone binary
+- `bun run dev` — run CLI directly
+- `bun run typecheck` — type check
+- `bun run build` — build standalone binary
+
+### Installation
+- `bun run link` — source symlink to `~/.local/bin/wt` for development (instant changes)
+- `bun run install:global` — compiled binary symlinked to `~/.local/bin/wt`
+- `bun run uninstall` — removes `~/.local/bin/wt`
+- Both methods target the same path so they are mutually exclusive
 
 ### Configuration
 - `.wt.toml` in repo root (optional) — uses `smol-toml` for parsing

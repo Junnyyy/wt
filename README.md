@@ -17,27 +17,37 @@ $ wt list
 Requires [Bun](https://bun.sh).
 
 ```sh
-# Clone and link globally
 git clone https://github.com/Junnyyy/wt.git
 cd wt
 bun install
-bun link
+```
 
-# Or build a standalone binary
-bun run build
-mv wt /usr/local/bin/
+### For development (source-linked, changes take effect immediately)
+
+```sh
+bun run link
+```
+
+### For daily use (compiled binary, faster startup)
+
+```sh
+bun run install:global
+```
+
+Both methods install `wt` to `~/.local/bin/`. Make sure it's in your PATH:
+
+```sh
+# Add to ~/.zshrc or ~/.bashrc if not already present
+export PATH="$HOME/.local/bin:$PATH"
 ```
 
 ## Uninstall
 
 ```sh
-# If installed via bun link
-cd wt
-bun unlink wt
-
-# If installed as standalone binary
-rm /usr/local/bin/wt
+bun run uninstall
 ```
+
+Or manually: `rm ~/.local/bin/wt`
 
 ## Usage
 
@@ -187,9 +197,10 @@ Services use Effect's dependency injection (`Effect.Service` + `Layer`). Errors 
 
 ```sh
 bun install
-bun run src/index.ts --help     # run directly
+bun run link                    # install as source symlink (edits take effect immediately)
+bun run dev -- --help           # run directly without installing
 bun run build                   # compile standalone binary
-bunx tsc --noEmit               # type check
+bun run typecheck               # type check
 ```
 
 ## License
