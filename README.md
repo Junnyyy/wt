@@ -115,6 +115,9 @@ Create a `.wt.toml` in your repo root to customize behavior. All settings are op
 # Files/directories to symlink from main worktree into new worktrees
 patterns = ["node_modules", ".env", ".env.local"]
 
+# Remove specific patterns from the list above (or from defaults)
+# exclude = ["node_modules"]
+
 [worktree]
 # Directory for worktrees, relative to repo root
 dir = ".worktrees"
@@ -134,9 +137,17 @@ See [`.wt.toml.example`](.wt.toml.example) for a copy-paste starting point.
 | Setting | Default |
 |---------|---------|
 | Symlinked patterns | `node_modules`, `.env`, `.env.local` |
+| Excluded patterns | none |
 | Worktree directory | `.worktrees/` |
 | Post-create hook | none |
 | Pre-remove hook | none |
+
+To keep the defaults but skip `node_modules` symlinking:
+
+```toml
+[symlinks]
+exclude = ["node_modules"]
+```
 
 ## Shell integration
 
