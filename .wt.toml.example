@@ -4,6 +4,8 @@
 [symlinks]
 # Patterns to symlink from main worktree into new worktrees
 patterns = ["node_modules", ".env", ".env.local"]
+# Remove specific patterns from the list above (or from defaults)
+# exclude = ["node_modules"]
 
 [worktree]
 # Directory for worktrees (relative to repo root)

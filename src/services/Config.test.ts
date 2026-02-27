@@ -66,6 +66,35 @@ describe("mergeConfig", () => {
     const result = mergeConfig({ unknown: { foo: "bar" } })
     expect(result).toEqual(defaultConfig)
   })
+
+  test("exclude removes patterns from defaults", () => {
+    const result = mergeConfig({ symlinks: { exclude: ["node_modules"] } })
+    expect(result.symlinks.patterns).toEqual([".env", ".env.local"])
+  })
+
+  test("exclude removes patterns from explicit patterns", () => {
+    const result = mergeConfig({
+      symlinks: { patterns: ["node_modules", ".env", "dist"], exclude: [".env"] },
+    })
+    expect(result.symlinks.patterns).toEqual(["node_modules", "dist"])
+  })
+
+  test("exclude with no matching patterns changes nothing", () => {
+    const result = mergeConfig({ symlinks: { exclude: ["nonexistent"] } })
+    expect(result.symlinks.patterns).toEqual(defaultConfig.symlinks.patterns)
+  })
+
+  test("exclude all patterns results in empty array", () => {
+    const result = mergeConfig({
+      symlinks: { exclude: ["node_modules", ".env", ".env.local"] },
+    })
+    expect(result.symlinks.patterns).toEqual([])
+  })
+
+  test("empty exclude array changes nothing", () => {
+    const result = mergeConfig({ symlinks: { exclude: [] } })
+    expect(result.symlinks.patterns).toEqual(defaultConfig.symlinks.patterns)
+  })
 })
 
 describe("ConfigService.load", () => {
@@ -129,5 +158,23 @@ foo = "bar"
     )
     const result = await runLoad(tempDir)
     expect(result).toEqual(defaultConfig)
+  })
+
+  test("exclude filters default patterns via TOML", async () => {
+    await writeFile(
+      join(tempDir, ".wt.toml"),
+      `[symlinks]\nexclude = ["node_modules"]\n`,
+    )
+    const result = await runLoad(tempDir)
+    expect(result.symlinks.patterns).toEqual([".env", ".env.local"])
+  })
+
+  test("exclude with explicit patterns via TOML", async () => {
+    await writeFile(
+      join(tempDir, ".wt.toml"),
+      `[symlinks]\npatterns = ["node_modules", ".env", "dist"]\nexclude = ["node_modules"]\n`,
+    )
+    const result = await runLoad(tempDir)
+    expect(result.symlinks.patterns).toEqual([".env", "dist"])
   })
 })
