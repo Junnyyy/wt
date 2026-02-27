@@ -1,0 +1,2 @@
+# wt
+Simple worktree manager
