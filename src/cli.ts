@@ -58,7 +58,7 @@ const rootCommand = Command.make(
   {},
   () =>
     // If stdout is a TTY, launch interactive TUI; otherwise show list
-    process.stdout.isTTY ? tuiHandler() : listHandler(),
+    process.stderr.isTTY ? tuiHandler() : listHandler(),
 )
 
 const command = rootCommand.pipe(

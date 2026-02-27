@@ -9,24 +9,34 @@ export const tuiHandler = () =>
     const git = yield* GitWorktreeService
     const worktrees = yield* git.list()
 
+    let selectedPath: string | null = null
+
     // Bridge to React/Ink — run until user exits
+    // Render to stderr so stdout stays clean for path output
     yield* Effect.async<void, never>((resume) => {
       const { waitUntilExit } = render(
         React.createElement(App, {
           worktrees,
           onRemove: (branch: string) => {
-            console.log(`\nTo remove: wt rm ${branch}`)
+            process.stderr.write(`\nTo remove: wt rm ${branch}\n`)
           },
           onNavigate: (path: string) => {
-            console.log(path)
+            selectedPath = path
           },
         }),
+        { stdout: process.stderr },
       )
 
       waitUntilExit().then(() => {
         resume(Effect.void)
       })
     })
+
+    // Write selected path to stdout after Ink exits
+    // The shell function captures this via $() for cd
+    if (selectedPath) {
+      yield* Console.log(selectedPath)
+    }
   }).pipe(
     Effect.catchAll((e) => Console.error(`Error: ${"message" in e ? e.message : String(e)}`)),
   )
