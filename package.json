@@ -1,10 +1,23 @@
 {
   "name": "wt",
+  "version": "0.1.0",
   "module": "index.ts",
   "type": "module",
   "private": true,
+  "bin": {
+    "wt": "./src/index.ts"
+  },
+  "scripts": {
+    "dev": "bun run src/index.ts",
+    "build": "bun build ./src/index.ts --compile --outfile wt",
+    "typecheck": "bunx tsc --noEmit",
+    "link": "./scripts/install.sh link",
+    "install:global": "./scripts/install.sh compile",
+    "uninstall": "./scripts/uninstall.sh"
+  },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "react-devtools-core": "^7.0.1"
   },
   "peerDependencies": {
     "typescript": "^5"
