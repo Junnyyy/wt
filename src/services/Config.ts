@@ -33,7 +33,7 @@ export class ConfigService extends Effect.Service<ConfigService>()("ConfigServic
   }),
 }) {}
 
-function mergeConfig(parsed: Record<string, unknown>): WtConfig {
+export function mergeConfig(parsed: Record<string, unknown>): WtConfig {
   const symlinks = parsed["symlinks"] as Record<string, unknown> | undefined
   const worktree = parsed["worktree"] as Record<string, unknown> | undefined
   const hooks = parsed["hooks"] as Record<string, unknown> | undefined
