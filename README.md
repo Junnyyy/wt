@@ -28,6 +28,17 @@ bun run build
 mv wt /usr/local/bin/
 ```
 
+## Uninstall
+
+```sh
+# If installed via bun link
+cd wt
+bun unlink wt
+
+# If installed as standalone binary
+rm /usr/local/bin/wt
+```
+
 ## Usage
 
 ### Create a worktree
