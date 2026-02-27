@@ -1,2 +1,186 @@
 # wt
-Simple worktree manager
+
+Fast git worktree manager for humans and AI agents.
+
+Create, navigate, and clean up worktrees without the ceremony. `wt` handles path resolution, `node_modules` symlinking, and lifecycle hooks so you can get to work in seconds.
+
+```
+$ wt list
+  Branch             Path                                        Status
+* main               /home/you/project                            clean
+  feat-auth          /home/you/project/.worktrees/feat-auth       dirty (3 files)
+  fix-typo           /home/you/project/.worktrees/fix-typo        clean
+```
+
+## Install
+
+Requires [Bun](https://bun.sh).
+
+```sh
+# Clone and link globally
+git clone https://github.com/Junnyyy/wt.git
+cd wt
+bun install
+bun link
+
+# Or build a standalone binary
+bun run build
+mv wt /usr/local/bin/
+```
+
+## Usage
+
+### Create a worktree
+
+```sh
+wt add feat-auth              # new branch off HEAD
+wt add feat-auth --base main  # new branch off main
+```
+
+Creates the worktree at `.worktrees/feat-auth`, symlinks `node_modules` and `.env` files from the main worktree, and runs any configured post-create hook.
+
+### List worktrees
+
+```sh
+wt list    # or: wt ls
+```
+
+Shows all worktrees with branch name, path, and clean/dirty status.
+
+### Navigate to a worktree
+
+```sh
+cd $(wt cd feat-auth)
+```
+
+`wt cd` outputs only the path -- designed for shell integration and scripts.
+
+### Remove a worktree
+
+```sh
+wt rm feat-auth        # fails if worktree has uncommitted changes
+wt rm feat-auth -f     # force remove
+```
+
+### Prune orphaned references
+
+```sh
+wt prune
+```
+
+Cleans up metadata for worktrees whose directories were deleted manually.
+
+### Interactive mode
+
+```sh
+wt
+```
+
+When run with no arguments in a terminal, launches an interactive TUI:
+
+- **j/k** or arrow keys to navigate
+- **Enter** to print the selected worktree path
+- **d** to remove a worktree (with confirmation)
+- **q** to quit
+
+When piped or in a non-TTY context, falls back to `wt list`.
+
+## Configuration
+
+Create a `.wt.toml` in your repo root to customize behavior. All settings are optional -- sensible defaults apply without it.
+
+```toml
+[symlinks]
+# Files/directories to symlink from main worktree into new worktrees
+patterns = ["node_modules", ".env", ".env.local"]
+
+[worktree]
+# Directory for worktrees, relative to repo root
+dir = ".worktrees"
+
+[hooks]
+# Shell command to run after creating a worktree
+post_create = "bun install"
+
+# Shell command to run before removing a worktree
+pre_remove = ""
+```
+
+See [`.wt.toml.example`](.wt.toml.example) for a copy-paste starting point.
+
+### Defaults (no config needed)
+
+| Setting | Default |
+|---------|---------|
+| Symlinked patterns | `node_modules`, `.env`, `.env.local` |
+| Worktree directory | `.worktrees/` |
+| Post-create hook | none |
+| Pre-remove hook | none |
+
+## Shell integration
+
+`wt cd` can't change your shell's directory directly. Add this function to your `.zshrc` or `.bashrc`:
+
+```sh
+wt() {
+  if [ "$1" = "cd" ]; then
+    local dir
+    dir=$(command wt cd "$2" 2>/dev/null)
+    if [ -n "$dir" ]; then
+      cd "$dir"
+    else
+      command wt cd "$2"
+    fi
+  else
+    command wt "$@"
+  fi
+}
+```
+
+Then `wt cd feat-auth` changes your working directory directly.
+
+## For AI agents
+
+Every command is non-interactive and outputs clean text suitable for scripting:
+
+```sh
+# Get worktree path for a branch
+path=$(wt cd feat-auth)
+
+# Create a worktree
+wt add my-task
+
+# Force remove without prompts
+wt rm my-task -f
+```
+
+- Non-TTY mode automatically uses plain list output (no TUI)
+- All destructive operations use `--force` flag instead of interactive prompts
+- Exit codes: `0` success, non-zero on error
+
+## Architecture
+
+Built with [Bun](https://bun.sh), [Effect TS](https://effect.website), [@effect/cli](https://github.com/Effect-TS/effect/tree/main/packages/cli), and [Ink](https://github.com/vadimdemedes/ink).
+
+```
+ProcessService           Bun.spawn wrapper
+    |
+    +-- GitWorktreeService   git worktree list/add/remove/prune
+    +-- SymlinkService       symlink creation and cleanup
+    +-- ConfigService        .wt.toml loading with defaults
+```
+
+Services use Effect's dependency injection (`Effect.Service` + `Layer`). Errors are type-safe tagged unions (`Data.TaggedError`). The CLI is declarative via `@effect/cli` with auto-generated help and shell completions (`wt --completions zsh`).
+
+## Development
+
+```sh
+bun install
+bun run src/index.ts --help     # run directly
+bun run build                   # compile standalone binary
+bunx tsc --noEmit               # type check
+```
+
+## License
+
+MIT
