@@ -14,22 +14,28 @@ export const tuiHandler = () =>
     // Bridge to React/Ink — run until user exits
     // Render to stderr so stdout stays clean for path output
     yield* Effect.async<void, never>((resume) => {
-      const { waitUntilExit } = render(
-        React.createElement(App, {
-          worktrees,
-          onRemove: (branch: string) => {
-            process.stderr.write(`\nTo remove: wt rm ${branch}\n`)
-          },
-          onNavigate: (path: string) => {
-            selectedPath = path
-          },
-        }),
-        { stdout: process.stderr },
-      )
+      try {
+        const { waitUntilExit } = render(
+          React.createElement(App, {
+            worktrees,
+            onRemove: (branch: string) => {
+              process.stderr.write(`\nTo remove: wt rm ${branch}\n`)
+            },
+            onNavigate: (path: string) => {
+              selectedPath = path
+            },
+          }),
+          { stdout: process.stderr, stdin: process.stdin, stderr: process.stderr, patchConsole: false },
+        )
 
-      waitUntilExit().then(() => {
+        waitUntilExit().then(
+          () => resume(Effect.void),
+          () => resume(Effect.void),
+        )
+      } catch (err) {
+        process.stderr.write(`TUI error: ${err}\n`)
         resume(Effect.void)
-      })
+      }
     })
 
     // Write selected path to stdout after Ink exits
