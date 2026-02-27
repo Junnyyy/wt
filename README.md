@@ -100,7 +100,7 @@ wt
 When run with no arguments in a terminal, launches an interactive TUI:
 
 - **j/k** or arrow keys to navigate
-- **Enter** to print the selected worktree path
+- **Enter** to navigate to the selected worktree
 - **d** to remove a worktree (with confirmation)
 - **q** to quit
 
@@ -163,13 +163,19 @@ wt() {
     else
       command wt cd "$2"
     fi
+  elif [ $# -eq 0 ]; then
+    local dir
+    dir=$(command wt)
+    if [ -n "$dir" ] && [ -d "$dir" ]; then
+      cd "$dir"
+    fi
   else
     command wt "$@"
   fi
 }
 ```
 
-Then `wt cd feat-auth` changes your working directory directly.
+Then `wt cd feat-auth` changes your working directory, and bare `wt` lets you navigate interactively.
 
 ## For AI agents
 
