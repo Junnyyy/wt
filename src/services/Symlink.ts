@@ -40,18 +40,17 @@ function setupOne(worktreePath: string, mainPath: string, pattern: string): Effe
 
   return Effect.gen(function* () {
     // Check if source exists in main worktree
-    const sourceExists = yield* Effect.promise(() => Bun.file(source).exists()).pipe(
-      Effect.catchAll(() =>
-        // Bun.file().exists() doesn't work for dirs, fallback to lstat
-        Effect.tryPromise({
-          try: async () => {
-            const stat = await lstat(source).catch(() => null)
-            return stat !== null
-          },
-          catch: () => new SymlinkError({ message: `Cannot check source: ${source}`, source }),
-        }),
-      ),
-    )
+    // Bun.file().exists() returns false for directories (not an error),
+    // so we fall back to lstat when it returns false.
+    const sourceExists = yield* Effect.tryPromise({
+      try: async () => {
+        const fileExists = await Bun.file(source).exists()
+        if (fileExists) return true
+        const stat = await lstat(source).catch(() => null)
+        return stat !== null
+      },
+      catch: () => new SymlinkError({ message: `Cannot check source: ${source}`, source }),
+    })
 
     if (!sourceExists) {
       return { pattern, status: "skipped" as const, reason: "source not found" }

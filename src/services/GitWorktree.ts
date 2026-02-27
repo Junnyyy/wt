@@ -118,7 +118,7 @@ export class GitWorktreeService extends Effect.Service<GitWorktreeService>()("Gi
   dependencies: [ProcessService.Default],
 }) {}
 
-function parseWorktreeList(output: string): WorktreeInfo[] {
+export function parseWorktreeList(output: string): WorktreeInfo[] {
   if (!output.trim()) return []
 
   const blocks = output.trim().split("\n\n")
