@@ -38,10 +38,14 @@ export function mergeConfig(parsed: Record<string, unknown>): WtConfig {
   const worktree = parsed["worktree"] as Record<string, unknown> | undefined
   const hooks = parsed["hooks"] as Record<string, unknown> | undefined
 
+  const basePatterns = (symlinks?.["patterns"] as string[] | undefined) ?? defaultConfig.symlinks.patterns
+  const exclude = (symlinks?.["exclude"] as string[] | undefined) ?? []
+  const patterns = exclude.length > 0
+    ? basePatterns.filter((p) => !exclude.includes(p))
+    : basePatterns
+
   return {
-    symlinks: {
-      patterns: (symlinks?.["patterns"] as string[] | undefined) ?? defaultConfig.symlinks.patterns,
-    },
+    symlinks: { patterns },
     worktree: {
       dir: (worktree?.["dir"] as string | undefined) ?? defaultConfig.worktree.dir,
     },
