@@ -128,6 +128,22 @@ describe("SymlinkService.setup", () => {
     expect(target).toBe(join(mainPath, ".env"))
   })
 
+  test("replaces dangling stale symlink (target deleted)", async () => {
+    await writeFile(join(mainPath, ".env"), "CORRECT_SOURCE")
+    // Create a symlink pointing to a path that no longer exists
+    await symlink("/tmp/nonexistent-wt-test-path", join(wtPath, ".env"))
+
+    const results = await runSetup(wtPath, mainPath, [".env"])
+
+    expect(results[0]!.status).toBe("linked")
+
+    // Verify symlink now points to the correct source
+    const stat = await lstat(join(wtPath, ".env"))
+    expect(stat.isSymbolicLink()).toBe(true)
+    const target = await readlink(join(wtPath, ".env"))
+    expect(target).toBe(join(mainPath, ".env"))
+  })
+
   test("skips when already correctly linked", async () => {
     await writeFile(join(mainPath, ".env"), "SECRET=123")
     // Pre-create the correct symlink
