@@ -3,6 +3,7 @@ import { render } from "ink"
 import { Console, Effect } from "effect"
 import { GitWorktreeService } from "../services/GitWorktree.ts"
 import { App } from "../tui/App.tsx"
+import { fail } from "../utils/exit.ts"
 
 export const tuiHandler = () =>
   Effect.gen(function* () {
@@ -44,5 +45,5 @@ export const tuiHandler = () =>
       yield* Console.log(selectedPath)
     }
   }).pipe(
-    Effect.catchAll((e) => Console.error(`Error: ${"message" in e ? e.message : String(e)}`)),
+    Effect.catchAll((e) => fail(`Error: ${"message" in e ? e.message : String(e)}`)),
   )

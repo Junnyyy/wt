@@ -1,6 +1,7 @@
 import { Console, Effect } from "effect"
 import { GitWorktreeService } from "../services/GitWorktree.ts"
 import { green } from "../utils/format.ts"
+import { fail } from "../utils/exit.ts"
 
 export const pruneHandler = () =>
   Effect.gen(function* () {
@@ -13,5 +14,5 @@ export const pruneHandler = () =>
 
     yield* Console.log(`${green("Pruned")} orphaned worktree references.`)
   }).pipe(
-    Effect.catchAll((e) => Console.error(`Error: ${"message" in e ? e.message : String(e)}`)),
+    Effect.catchAll((e) => fail(`Error: ${"message" in e ? e.message : String(e)}`)),
   )

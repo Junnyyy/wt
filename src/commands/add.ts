@@ -4,6 +4,7 @@ import { SymlinkService } from "../services/Symlink.ts"
 import { ConfigService } from "../services/Config.ts"
 import { ProcessService } from "../services/Process.ts"
 import { green, dim, bold, yellow } from "../utils/format.ts"
+import { fail } from "../utils/exit.ts"
 
 export const addHandler = (branch: string, base: Option.Option<string>) =>
   Effect.gen(function* () {
@@ -41,6 +42,6 @@ export const addHandler = (branch: string, base: Option.Option<string>) =>
     yield* Console.log(`\n${green("Created")} ${bold(branch)} at ${dim(wt.path)}`)
   }).pipe(
     Effect.catchAll((e: { message?: string; branch?: string }) =>
-      Console.error(`Error: ${e.message ?? (e.branch ? `Worktree for '${e.branch}' already exists` : String(e))}`),
+      fail(`Error: ${e.message ?? (e.branch ? `Worktree for '${e.branch}' already exists` : String(e))}`),
     ),
   )
