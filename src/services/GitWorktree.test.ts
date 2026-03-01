@@ -126,6 +126,34 @@ describe("GitWorktreeService.getRepoRoot", () => {
   })
 })
 
+describe("GitWorktreeService.listBasic", () => {
+  test("returns worktrees without status enrichment", async () => {
+    const wtPath = join(repoDir, ".worktrees", "basic-test")
+    await gitCmd(`git worktree add -b basic-test "${wtPath}"`)
+    // Make the worktree dirty
+    await writeFile(join(wtPath, "dirty.txt"), "dirty")
+
+    const origCwd = process.cwd()
+    process.chdir(repoDir)
+    try {
+      const worktrees = await Effect.runPromise(
+        Effect.gen(function* () {
+          const git = yield* GitWorktreeService
+          return yield* git.listBasic()
+        }).pipe(Effect.provide(GitLayer)),
+      )
+
+      expect(worktrees).toHaveLength(2)
+      expect(worktrees[1]!.branch).toBe("basic-test")
+      // listBasic should NOT enrich with status — isDirty stays default false
+      expect(worktrees[1]!.isDirty).toBe(false)
+      expect(worktrees[1]!.modifiedCount).toBe(0)
+    } finally {
+      process.chdir(origCwd)
+    }
+  })
+})
+
 describe("GitWorktreeService.list", () => {
   test("lists main worktree only in fresh repo", async () => {
     const output = (await gitCmd("git worktree list --porcelain")).trim()
@@ -142,6 +170,30 @@ describe("GitWorktreeService.list", () => {
     const parsed = parseWorktreeList(output)
     expect(parsed).toHaveLength(2)
     expect(parsed[1]!.branch).toBe("test-branch")
+  })
+
+  test("enriches worktrees with dirty status", async () => {
+    const wtPath = join(repoDir, ".worktrees", "dirty-list")
+    await gitCmd(`git worktree add -b dirty-list "${wtPath}"`)
+    await writeFile(join(wtPath, "dirty.txt"), "dirty")
+
+    const origCwd = process.cwd()
+    process.chdir(repoDir)
+    try {
+      const worktrees = await Effect.runPromise(
+        Effect.gen(function* () {
+          const git = yield* GitWorktreeService
+          return yield* git.list()
+        }).pipe(Effect.provide(GitLayer)),
+      )
+
+      const dirty = worktrees.find((w) => w.branch === "dirty-list")
+      expect(dirty).toBeDefined()
+      expect(dirty!.isDirty).toBe(true)
+      expect(dirty!.modifiedCount).toBeGreaterThan(0)
+    } finally {
+      process.chdir(origCwd)
+    }
   })
 })
 

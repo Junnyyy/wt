@@ -1,6 +1,7 @@
 import { Console, Effect } from "effect"
 import { GitWorktreeService } from "../services/GitWorktree.ts"
 import { bold, dim, green, yellow, cyan, padEnd } from "../utils/format.ts"
+import { fail } from "../utils/exit.ts"
 
 export const listHandler = () =>
   Effect.gen(function* () {
@@ -39,5 +40,5 @@ export const listHandler = () =>
       yield* Console.log(`${marker} ${branchStr} ${pathStr} ${status}`)
     }
   }).pipe(
-    Effect.catchAll((e) => Console.error(`Error: ${"message" in e ? e.message : String(e)}`)),
+    Effect.catchAll((e) => fail(`Error: ${"message" in e ? e.message : String(e)}`)),
   )

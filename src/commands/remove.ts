@@ -3,6 +3,7 @@ import { GitWorktreeService } from "../services/GitWorktree.ts"
 import { ConfigService } from "../services/Config.ts"
 import { ProcessService } from "../services/Process.ts"
 import { bold, dim, green, yellow } from "../utils/format.ts"
+import { fail } from "../utils/exit.ts"
 
 export const removeHandler = (branch: string, force: boolean) =>
   Effect.gen(function* () {
@@ -15,7 +16,7 @@ export const removeHandler = (branch: string, force: boolean) =>
 
     // Run pre-remove hook
     if (cfg.hooks.preRemove) {
-      const worktrees = yield* git.list()
+      const worktrees = yield* git.listBasic()
       const found = worktrees.find((w) => w.branch === branch)
       if (found) {
         yield* Console.log(`Running: ${dim(cfg.hooks.preRemove)}`)
@@ -31,14 +32,14 @@ export const removeHandler = (branch: string, force: boolean) =>
     Effect.catchAll((e) => {
       if ("_tag" in e && e._tag === "DirtyWorktreeError") {
         const de = e as { branch: string; path: string }
-        return Console.error(
+        return fail(
           `Error: Worktree '${de.branch}' has uncommitted changes at ${de.path}\n` +
             `Use ${bold("--force")} to remove anyway.`,
         )
       }
       if ("_tag" in e && e._tag === "WorktreeNotFoundError") {
-        return Console.error(`Error: No worktree found for branch '${(e as { branch: string }).branch}'`)
+        return fail(`Error: No worktree found for branch '${(e as { branch: string }).branch}'`)
       }
-      return Console.error(`Error: ${"message" in e ? e.message : String(e)}`)
+      return fail(`Error: ${"message" in e ? e.message : String(e)}`)
     }),
   )

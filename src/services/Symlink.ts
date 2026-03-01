@@ -70,6 +70,11 @@ function setupOne(worktreePath: string, mainPath: string, pattern: string): Effe
       if (linkTarget === source) {
         return { pattern, status: "skipped" as const, reason: "already linked" }
       }
+      // Stale symlink pointing to a different target — remove before recreating
+      yield* Effect.tryPromise({
+        try: () => unlink(target),
+        catch: () => new SymlinkError({ message: `Failed to remove stale symlink: ${target}`, target }),
+      })
     }
 
     if (targetStat && !targetStat.isSymbolicLink()) {
