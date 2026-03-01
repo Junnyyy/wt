@@ -14,14 +14,18 @@ export class GitWorktreeService extends Effect.Service<GitWorktreeService>()("Gi
         Effect.mapError((e) => new GitError({ message: "Not a git repository", command: "git rev-parse", cause: e })),
       )
 
+    /** List worktrees without status enrichment (fast — no per-worktree git calls). */
+    const listBasic = (): Effect.Effect<WorktreeInfo[], GitError> =>
+      proc.exec(["git", "worktree", "list", "--porcelain"]).pipe(
+        Effect.map(parseWorktreeList),
+        Effect.mapError((e) => new GitError({ message: "Failed to list worktrees", command: "git worktree list", cause: e })),
+      )
+
+    /** List worktrees enriched with dirty status (runs git status per worktree). */
     const list = (): Effect.Effect<WorktreeInfo[], GitError> =>
       Effect.gen(function* () {
-        const output = yield* proc.exec(["git", "worktree", "list", "--porcelain"]).pipe(
-          Effect.mapError((e) => new GitError({ message: "Failed to list worktrees", command: "git worktree list", cause: e })),
-        )
-        const worktrees = parseWorktreeList(output)
+        const worktrees = yield* listBasic()
 
-        // Enrich with dirty status
         const enriched = yield* Effect.forEach(worktrees, (wt) =>
           wt.isBare
             ? Effect.succeed(wt)
@@ -39,7 +43,7 @@ export class GitWorktreeService extends Effect.Service<GitWorktreeService>()("Gi
         const wtPath = resolveWorktreePath(root, branch, worktreeDir)
 
         // Check if worktree already exists for this branch
-        const existing = yield* list()
+        const existing = yield* listBasic()
         const found = existing.find((w) => w.branch === branch)
         if (found) {
           return yield* new WorktreeExistsError({ branch, path: found.path })
@@ -108,6 +112,7 @@ export class GitWorktreeService extends Effect.Service<GitWorktreeService>()("Gi
 
     return {
       getRepoRoot,
+      listBasic,
       list,
       add,
       remove,
