@@ -111,6 +111,23 @@ describe("SymlinkService.setup", () => {
     expect(content).toBe("do not delete")
   })
 
+  test("replaces stale symlink pointing to different target", async () => {
+    await writeFile(join(mainPath, ".env"), "CORRECT_SOURCE")
+    // Create a symlink pointing to a different (stale) target
+    await writeFile(join(tempDir, "old-env"), "OLD_SOURCE")
+    await symlink(join(tempDir, "old-env"), join(wtPath, ".env"))
+
+    const results = await runSetup(wtPath, mainPath, [".env"])
+
+    expect(results[0]!.status).toBe("linked")
+
+    // Verify symlink now points to the correct source
+    const stat = await lstat(join(wtPath, ".env"))
+    expect(stat.isSymbolicLink()).toBe(true)
+    const target = await readlink(join(wtPath, ".env"))
+    expect(target).toBe(join(mainPath, ".env"))
+  })
+
   test("skips when already correctly linked", async () => {
     await writeFile(join(mainPath, ".env"), "SECRET=123")
     // Pre-create the correct symlink
