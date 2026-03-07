@@ -14,6 +14,14 @@ $ wt list
 
 ## Install
 
+### Quick install (precompiled binary, macOS only)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Junnyyy/wt/main/install.sh | bash
+```
+
+### From source
+
 Requires [Bun](https://bun.sh).
 
 ```sh
