@@ -36,8 +36,10 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # wt worktrees
 .worktrees/
 
-# compiled binary
+# compiled binaries
 wt
+wt-darwin-arm64
+wt-darwin-x64
 
 # cursor
 .cursor/
