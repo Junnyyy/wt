@@ -2,6 +2,7 @@ import { Console, Effect } from "effect"
 import { GitWorktreeService } from "../services/GitWorktree.ts"
 import { WorktreeNotFoundError } from "../errors/index.ts"
 import { fail } from "../utils/exit.ts"
+import { shellHint } from "../utils/shell-hint.ts"
 
 export const cdHandler = (branch: string) =>
   Effect.gen(function* () {
@@ -15,6 +16,11 @@ export const cdHandler = (branch: string) =>
 
     // Only output the path — designed for: cd $(wt cd feature)
     yield* Console.log(found.path)
+
+    const hint = shellHint(process.stdout.isTTY ?? false)
+    if (hint) {
+      process.stderr.write(hint + "\n")
+    }
   }).pipe(
     Effect.catchAll((e) => {
       if ("_tag" in e && e._tag === "WorktreeNotFoundError") {
