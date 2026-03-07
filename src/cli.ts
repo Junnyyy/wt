@@ -6,6 +6,7 @@ import { removeHandler } from "./commands/remove.ts"
 import { cdHandler } from "./commands/cd.ts"
 import { pruneHandler } from "./commands/prune.ts"
 import { tuiHandler } from "./commands/tui.ts"
+import pkg from "../package.json"
 
 // --- Arguments & Options ---
 
@@ -69,5 +70,5 @@ const command = rootCommand.pipe(
 
 export const cli = Command.run(command, {
   name: "wt",
-  version: "0.1.0",
+  version: pkg.version,
 })
