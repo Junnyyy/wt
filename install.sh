@@ -60,3 +60,7 @@ case ":$PATH:" in
     echo "  export PATH=\"\$HOME/.local/bin:\$PATH\""
     ;;
 esac
+
+echo ""
+echo "Set up shell integration (recommended):"
+echo "  wt shell-init >> ~/.zshrc && source ~/.zshrc"
