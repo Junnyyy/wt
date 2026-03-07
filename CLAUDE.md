@@ -118,6 +118,7 @@ For more information, read the Bun API docs in `node_modules/bun-types/docs/**.m
 - `bun run dev` — run CLI directly
 - `bun run typecheck` — type check
 - `bun run build` — build standalone binary
+- `bun run release <patch|minor|major>` — bump version, cross-compile darwin binaries, tag, push, and create GitHub release via `gh`
 
 ### Installation
 - `bun run link` — source symlink to `~/.local/bin/wt` for development (instant changes)

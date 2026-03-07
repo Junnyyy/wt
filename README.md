@@ -228,6 +228,18 @@ bun run build                   # compile standalone binary
 bun run typecheck               # type check
 ```
 
+### Releasing
+
+Requires the [GitHub CLI](https://cli.github.com) (`gh`).
+
+```sh
+bun run release patch           # 0.1.0 -> 0.1.1
+bun run release minor           # 0.1.0 -> 0.2.0
+bun run release major           # 0.1.0 -> 1.0.0
+```
+
+This bumps `package.json` version, cross-compiles darwin arm64 and x64 binaries, commits, tags, pushes, and creates a GitHub Release with both binaries attached.
+
 ## License
 
 MIT
