@@ -4,6 +4,7 @@ import { Console, Effect } from "effect"
 import { GitWorktreeService } from "../services/GitWorktree.ts"
 import { App } from "../tui/App.tsx"
 import { fail } from "../utils/exit.ts"
+import { shellHint } from "../utils/shell-hint.ts"
 
 export const tuiHandler = () =>
   Effect.gen(function* () {
@@ -43,6 +44,11 @@ export const tuiHandler = () =>
     // The shell function captures this via $() for cd
     if (selectedPath) {
       yield* Console.log(selectedPath)
+
+      const hint = shellHint(process.stdout.isTTY ?? false)
+      if (hint) {
+        process.stderr.write(hint + "\n")
+      }
     }
   }).pipe(
     Effect.catchAll((e) => fail(`Error: ${"message" in e ? e.message : String(e)}`)),

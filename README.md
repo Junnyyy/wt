@@ -57,6 +57,40 @@ bun run uninstall
 
 Or manually: `rm ~/.local/bin/wt`
 
+## Shell setup (recommended)
+
+`wt cd` prints a path but can't change your shell's directory directly. Add the shell integration to fix this:
+
+```sh
+wt shell-init >> ~/.zshrc && source ~/.zshrc
+```
+
+Or inspect the function first and add it manually:
+
+```sh
+wt() {
+  if [ "$1" = "cd" ]; then
+    local dir
+    dir=$(command wt cd "$2" 2>/dev/null)
+    if [ -n "$dir" ]; then
+      cd "$dir"
+    else
+      command wt cd "$2"
+    fi
+  elif [ $# -eq 0 ]; then
+    local dir
+    dir=$(command wt)
+    if [ -n "$dir" ] && [ -d "$dir" ]; then
+      cd "$dir"
+    fi
+  else
+    command wt "$@"
+  fi
+}
+```
+
+With shell integration, `wt cd feat-auth` changes your working directory, and bare `wt` lets you navigate interactively.
+
 ## Usage
 
 ### Create a worktree
@@ -81,6 +115,8 @@ Shows all worktrees with branch name, path, and clean/dirty status.
 ```sh
 cd $(wt cd feat-auth)
 ```
+
+With [shell integration](#shell-setup-recommended), just run `wt cd feat-auth` directly.
 
 `wt cd` outputs only the path -- designed for shell integration and scripts.
 
@@ -156,34 +192,6 @@ To keep the defaults but skip `node_modules` symlinking:
 [symlinks]
 exclude = ["node_modules"]
 ```
-
-## Shell integration
-
-`wt cd` can't change your shell's directory directly. Add this function to your `.zshrc` or `.bashrc`:
-
-```sh
-wt() {
-  if [ "$1" = "cd" ]; then
-    local dir
-    dir=$(command wt cd "$2" 2>/dev/null)
-    if [ -n "$dir" ]; then
-      cd "$dir"
-    else
-      command wt cd "$2"
-    fi
-  elif [ $# -eq 0 ]; then
-    local dir
-    dir=$(command wt)
-    if [ -n "$dir" ] && [ -d "$dir" ]; then
-      cd "$dir"
-    fi
-  else
-    command wt "$@"
-  fi
-}
-```
-
-Then `wt cd feat-auth` changes your working directory, and bare `wt` lets you navigate interactively.
 
 ## For AI agents
 

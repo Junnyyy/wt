@@ -5,6 +5,7 @@ import { listHandler } from "./commands/list.ts"
 import { removeHandler } from "./commands/remove.ts"
 import { cdHandler } from "./commands/cd.ts"
 import { pruneHandler } from "./commands/prune.ts"
+import { shellInitHandler } from "./commands/shell-init.ts"
 import { tuiHandler } from "./commands/tui.ts"
 import pkg from "../package.json"
 
@@ -52,6 +53,12 @@ const pruneCommand = Command.make(
   () => pruneHandler(),
 )
 
+const shellInitCommand = Command.make(
+  "shell-init",
+  {},
+  () => shellInitHandler(),
+)
+
 // --- Root command ---
 
 const rootCommand = Command.make(
@@ -63,7 +70,7 @@ const rootCommand = Command.make(
 )
 
 const command = rootCommand.pipe(
-  Command.withSubcommands([addCommand, listCommand, lsCommand, removeCommand, cdCommand, pruneCommand]),
+  Command.withSubcommands([addCommand, listCommand, lsCommand, removeCommand, cdCommand, pruneCommand, shellInitCommand]),
 )
 
 // --- Export CLI runner ---
