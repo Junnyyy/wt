@@ -98,7 +98,7 @@ URL="https://github.com/${REPO}/releases/download/${TAG}/${BINARY}"
 mkdir -p "$BIN_DIR"
 TMPFILE="$(mktemp "${BIN_DIR}/wt.XXXXXX")"
 
-cleanup() { [ -n "$TMPFILE" ] && rm -f "$TMPFILE"; }
+cleanup() { if [ -n "$TMPFILE" ]; then rm -f "$TMPFILE"; fi; }
 trap cleanup EXIT
 
 log "Downloading $BINARY..."
