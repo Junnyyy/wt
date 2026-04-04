@@ -108,11 +108,7 @@ if ! curl -fsSL "$URL" -o "$TMPFILE"; then
 fi
 
 chmod +x "$TMPFILE"
-if [ "$INSTALL_TYPE" = "symlink-replace" ]; then
-  log "Removing dev symlink to install release binary..."
-  rm -f "$BIN_PATH"
-fi
-mv -f "$TMPFILE" "$BIN_PATH"
+mv -f "$TMPFILE" "$BIN_PATH"  # rename(2) atomically replaces symlinks without following
 TMPFILE=""  # Disarm cleanup trap — binary is installed
 
 # --- Step 5: Confirm and advise ---
@@ -140,7 +136,6 @@ if [ "$INSTALL_TYPE" != "update" ]; then
   case "$SHELL" in
     */zsh)  RC_FILE="~/.zshrc" ;;
     */bash) RC_FILE="~/.bashrc" ;;
-    */fish) RC_FILE="~/.config/fish/config.fish" ;;
     *)      RC_FILE="your shell's rc file" ;;
   esac
   log ""
