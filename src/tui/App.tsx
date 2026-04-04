@@ -1,15 +1,15 @@
 import React, { useState, useCallback } from "react"
 import { Box, Text, useInput, useApp } from "ink"
-import type { WorktreeInfo } from "../types/index.ts"
+import type { WorktreeInfo, RemoveResult } from "../types/index.ts"
 import { WorktreeList } from "./components/WorktreeList.tsx"
 import { ActionBar } from "./components/ActionBar.tsx"
 import { ConfirmDialog } from "./components/ConfirmDialog.tsx"
 
-type Mode = "list" | "confirm-remove"
+type Mode = "list" | "confirm-remove" | "removing" | "error"
 
-interface Props {
-  worktrees: WorktreeInfo[]
-  onRemove: (branch: string) => void
+export interface Props {
+  initialWorktrees: WorktreeInfo[]
+  onRemove: (branch: string, force: boolean) => Promise<RemoveResult>
   onNavigate: (path: string) => void
 }
 
@@ -20,14 +20,24 @@ const actions = [
   { key: "q", label: "quit" },
 ]
 
-export const App: React.FC<Props> = ({ worktrees, onRemove, onNavigate }) => {
+export const App: React.FC<Props> = ({ initialWorktrees, onRemove, onNavigate }) => {
   const { exit } = useApp()
+  const [worktrees, setWorktrees] = useState<WorktreeInfo[]>(initialWorktrees)
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [mode, setMode] = useState<Mode>("list")
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const selected = worktrees[selectedIndex]
 
   useInput((input, key) => {
+    // Dismiss error on any key
+    if (mode === "error") {
+      setErrorMessage(null)
+      setMode("list")
+      return
+    }
+
+    // Ignore all input while removing
     if (mode !== "list") return
 
     if (input === "q" || (input === "c" && key.ctrl)) {
@@ -52,11 +62,20 @@ export const App: React.FC<Props> = ({ worktrees, onRemove, onNavigate }) => {
     }
   })
 
-  const handleConfirmRemove = useCallback(() => {
-    if (selected) {
-      onRemove(selected.branch)
+  const handleConfirmRemove = useCallback(async () => {
+    if (!selected) return
+    setMode("removing")
+
+    const result = await onRemove(selected.branch, selected.isDirty)
+
+    if (result.ok) {
+      setWorktrees(result.worktrees)
+      setSelectedIndex((i) => Math.min(i, Math.max(0, result.worktrees.length - 1)))
+      setMode("list")
+    } else {
+      setErrorMessage(result.error)
+      setMode("error")
     }
-    setMode("list")
   }, [selected, onRemove])
 
   const handleCancelRemove = useCallback(() => {
@@ -83,6 +102,19 @@ export const App: React.FC<Props> = ({ worktrees, onRemove, onNavigate }) => {
           onConfirm={handleConfirmRemove}
           onCancel={handleCancelRemove}
         />
+      )}
+
+      {mode === "removing" && selected && (
+        <Box marginTop={1}>
+          <Text color="yellow">Removing '{selected.branch}'...</Text>
+        </Box>
+      )}
+
+      {mode === "error" && errorMessage && (
+        <Box marginTop={1} flexDirection="column">
+          <Text color="red">{errorMessage}</Text>
+          <Text dimColor>Press any key to continue</Text>
+        </Box>
       )}
 
       {selected && mode === "list" && (
