@@ -8,6 +8,10 @@ export interface WorktreeInfo {
   modifiedCount: number
 }
 
+export type RemoveResult =
+  | { ok: true; worktrees: WorktreeInfo[] }
+  | { ok: false; error: string }
+
 export interface WtConfig {
   symlinks: {
     patterns: string[]
