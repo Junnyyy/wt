@@ -38,8 +38,6 @@ if [ -L "$BIN_PATH" ]; then
   # Symlink — likely a dev install
   LINK_TARGET="$(readlink "$BIN_PATH")"
   log "Found dev symlink at $BIN_PATH -> $LINK_TARGET"
-  log "Removing dev symlink to install release binary..."
-  rm -f "$BIN_PATH"
   INSTALL_TYPE="symlink-replace"
 elif [ -f "$BIN_PATH" ]; then
   # Regular file — likely a previous install
@@ -73,7 +71,8 @@ fi
 log "Fetching latest release..."
 TAG="$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" \
   | grep '"tag_name"' \
-  | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/')"
+  | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/' \
+  | head -1)"
 
 if [ -z "$TAG" ]; then
   err "Could not determine latest release tag"
@@ -96,9 +95,10 @@ log "Latest: $TAG"
 # --- Step 4: Download binary (only reached if needed) ---
 
 URL="https://github.com/${REPO}/releases/download/${TAG}/${BINARY}"
-TMPFILE="$(mktemp)"
+mkdir -p "$BIN_DIR"
+TMPFILE="$(mktemp "${BIN_DIR}/wt.XXXXXX")"
 
-cleanup() { rm -f "$TMPFILE"; }
+cleanup() { [ -n "$TMPFILE" ] && rm -f "$TMPFILE"; }
 trap cleanup EXIT
 
 log "Downloading $BINARY..."
@@ -108,8 +108,12 @@ if ! curl -fsSL "$URL" -o "$TMPFILE"; then
 fi
 
 chmod +x "$TMPFILE"
-mkdir -p "$BIN_DIR"
+if [ "$INSTALL_TYPE" = "symlink-replace" ]; then
+  log "Removing dev symlink to install release binary..."
+  rm -f "$BIN_PATH"
+fi
 mv -f "$TMPFILE" "$BIN_PATH"
+TMPFILE=""  # Disarm cleanup trap — binary is installed
 
 # --- Step 5: Confirm and advise ---
 
@@ -133,7 +137,13 @@ esac
 
 # Shell integration hint (only for fresh installs, not updates)
 if [ "$INSTALL_TYPE" != "update" ]; then
+  case "$SHELL" in
+    */zsh)  RC_FILE="~/.zshrc" ;;
+    */bash) RC_FILE="~/.bashrc" ;;
+    */fish) RC_FILE="~/.config/fish/config.fish" ;;
+    *)      RC_FILE="your shell's rc file" ;;
+  esac
   log ""
   log "Set up shell integration (recommended):"
-  log "  wt shell-init >> ~/.zshrc && source ~/.zshrc"
+  log "  wt shell-init >> $RC_FILE && source $RC_FILE"
 fi
