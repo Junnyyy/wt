@@ -66,14 +66,19 @@ export const App: React.FC<Props> = ({ initialWorktrees, onRemove, onNavigate })
     if (!selected) return
     setMode("removing")
 
-    const result = await onRemove(selected.branch, selected.isDirty)
+    try {
+      const result = await onRemove(selected.branch, selected.isDirty)
 
-    if (result.ok) {
-      setWorktrees(result.worktrees)
-      setSelectedIndex((i) => Math.min(i, Math.max(0, result.worktrees.length - 1)))
-      setMode("list")
-    } else {
-      setErrorMessage(result.error)
+      if (result.ok) {
+        setWorktrees(result.worktrees)
+        setSelectedIndex((i) => Math.min(i, Math.max(0, result.worktrees.length - 1)))
+        setMode("list")
+      } else {
+        setErrorMessage(result.error)
+        setMode("error")
+      }
+    } catch (e: unknown) {
+      setErrorMessage(`Unexpected error: ${e instanceof Error ? e.message : String(e)}`)
       setMode("error")
     }
   }, [selected, onRemove])

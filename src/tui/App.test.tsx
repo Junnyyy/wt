@@ -278,4 +278,37 @@ describe("App", () => {
     expect(frame).toContain("main")
     expect(frame).not.toContain("feature")
   })
+
+  test("onRemove rejection recovers to error mode instead of freezing", async () => {
+    const onRemove = async (): Promise<RemoveResult> => {
+      throw new Error("Effect defect: fiber interrupted")
+    }
+
+    const { lastFrame, stdin } = render(
+      <App
+        initialWorktrees={[mainWorktree, featureWorktree]}
+        onRemove={onRemove}
+        onNavigate={noop}
+      />,
+    )
+
+    stdin.write("j")
+    await wait()
+    stdin.write("d")
+    await wait()
+    stdin.write("y")
+    await wait()
+
+    const frame = lastFrame()
+    expect(frame).toContain("Effect defect: fiber interrupted")
+    expect(frame).toContain("Press any key to continue")
+
+    // Dismiss error — should return to list, not be frozen
+    stdin.write("x")
+    await wait()
+
+    const recovered = lastFrame()
+    expect(recovered).not.toContain("Effect defect")
+    expect(recovered).toContain("feature")
+  })
 })
