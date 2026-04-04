@@ -98,7 +98,10 @@ export const App: React.FC<Props> = ({ initialWorktrees, onRemove, onNavigate })
 
       {mode === "confirm-remove" && selected && (
         <ConfirmDialog
-          message={`Remove worktree '${selected.branch}'${selected.isDirty ? " (has uncommitted changes)" : ""}?`}
+          message={selected.isDirty
+            ? `WARNING: '${selected.branch}' has uncommitted changes that will be permanently lost. Force remove?`
+            : `Remove worktree '${selected.branch}'?`
+          }
           onConfirm={handleConfirmRemove}
           onCancel={handleCancelRemove}
         />

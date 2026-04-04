@@ -19,30 +19,27 @@ export const tuiHandler = () =>
       const program = Effect.gen(function* () {
         const g = yield* GitWorktreeService
         yield* g.remove(branch, force)
-        const updated = yield* g.list()
-        return updated
-      })
-
-      try {
-        const updated = await Runtime.runPromise(rt)(program)
-        return { ok: true, worktrees: updated }
-      } catch (e: unknown) {
-        if (e !== null && typeof e === "object" && "_tag" in e) {
-          const tagged = e as { _tag: string; branch?: string; path?: string; message?: string }
-          switch (tagged._tag) {
-            case "DirtyWorktreeError":
-              return {
-                ok: false,
-                error: `Worktree '${tagged.branch}' has uncommitted changes at ${tagged.path}. Use 'wt rm --force' to remove anyway.`,
-              }
-            case "WorktreeNotFoundError":
-              return { ok: false, error: `No worktree found for branch '${tagged.branch}'` }
-            case "GitError":
-              return { ok: false, error: tagged.message ?? "Git operation failed" }
+        return yield* g.list()
+      }).pipe(
+        Effect.map((worktrees): RemoveResult => ({ ok: true, worktrees })),
+        Effect.catchAll((e): Effect.Effect<RemoveResult> => {
+          if (e._tag === "DirtyWorktreeError") {
+            return Effect.succeed({
+              ok: false,
+              error: `Worktree '${e.branch}' has uncommitted changes at ${e.path}. Try again or use the CLI: wt rm --force ${e.branch}`,
+            })
           }
-        }
-        return { ok: false, error: `Unexpected error: ${String(e)}` }
-      }
+          if (e._tag === "WorktreeNotFoundError") {
+            return Effect.succeed({ ok: false, error: `No worktree found for branch '${e.branch}'` })
+          }
+          if (e._tag === "GitError") {
+            return Effect.succeed({ ok: false, error: e.message })
+          }
+          return Effect.succeed({ ok: false, error: `Unexpected error: ${String(e)}` })
+        }),
+      )
+
+      return await Runtime.runPromise(rt)(program)
     }
 
     // Bridge to React/Ink — run until user exits
