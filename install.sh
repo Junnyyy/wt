@@ -5,62 +5,140 @@ REPO="Junnyyy/wt"
 BIN_DIR="$HOME/.local/bin"
 BIN_PATH="$BIN_DIR/wt"
 
-# Guard: refuse to overwrite a non-symlink (matches existing install script convention)
-if [ -e "$BIN_PATH" ] && [ ! -L "$BIN_PATH" ]; then
-  echo "Error: $BIN_PATH exists and is not a symlink."
-  echo "Another tool may own this path. Inspect with: ls -la $BIN_PATH"
-  echo "Remove manually if safe: rm $BIN_PATH"
-  exit 1
-fi
+log() { echo "[wt] $*"; }
+err() { echo "[wt] Error: $*" >&2; }
 
-# Detect OS
+# --- Step 1: Environment detection ---
+
 OS="$(uname -s)"
 if [ "$OS" != "Darwin" ]; then
-  echo "Error: Only macOS is supported right now (detected: $OS)"
+  err "Only macOS is supported right now (detected: $OS)"
   exit 1
 fi
 
-# Detect architecture
 ARCH="$(uname -m)"
 case "$ARCH" in
   arm64|aarch64) ARCH="arm64" ;;
   x86_64)        ARCH="x64" ;;
   *)
-    echo "Error: Unsupported architecture: $ARCH"
+    err "Unsupported architecture: $ARCH"
     exit 1
     ;;
 esac
 
 BINARY="wt-darwin-${ARCH}"
+log "Detected: macOS $ARCH"
 
-# Fetch latest release tag
-echo "Fetching latest release..."
-TAG=$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" | grep '"tag_name"' | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/')
+# --- Step 2: Classify existing install ---
+
+CURRENT_VERSION=""
+INSTALL_TYPE="fresh"  # fresh | update | symlink-replace
+
+if [ -L "$BIN_PATH" ]; then
+  # Symlink — likely a dev install
+  LINK_TARGET="$(readlink "$BIN_PATH")"
+  log "Found dev symlink at $BIN_PATH -> $LINK_TARGET"
+  INSTALL_TYPE="symlink-replace"
+elif [ -f "$BIN_PATH" ]; then
+  # Regular file — likely a previous install
+  if [ -x "$BIN_PATH" ]; then
+    CURRENT_VERSION="$("$BIN_PATH" --version 2>/dev/null || echo "")"
+    if [ -n "$CURRENT_VERSION" ]; then
+      log "Current install: $CURRENT_VERSION"
+      INSTALL_TYPE="update"
+    else
+      log "Found existing binary at $BIN_PATH (could not detect version)"
+      INSTALL_TYPE="update"
+    fi
+  else
+    err "$BIN_PATH exists but is not executable."
+    err "Inspect with: ls -la $BIN_PATH"
+    err "Remove manually if safe: rm $BIN_PATH"
+    exit 1
+  fi
+elif [ -e "$BIN_PATH" ]; then
+  # Something else (directory, socket, etc.)
+  err "$BIN_PATH exists and is not a regular file or symlink."
+  err "Inspect with: ls -la $BIN_PATH"
+  err "Remove manually if safe: rm $BIN_PATH"
+  exit 1
+else
+  log "No existing install found"
+fi
+
+# --- Step 3: Fetch latest release tag (metadata only, no binary download) ---
+
+log "Fetching latest release..."
+TAG="$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" \
+  | grep '"tag_name"' \
+  | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/' \
+  | head -1)"
 
 if [ -z "$TAG" ]; then
-  echo "Error: Could not determine latest release tag"
+  err "Could not determine latest release tag"
   exit 1
 fi
 
+# Compare versions — skip download if already up to date
+if [ "$INSTALL_TYPE" = "update" ] && [ -n "$CURRENT_VERSION" ]; then
+  # Normalize: CURRENT_VERSION might be "0.1.3" or "v0.1.3", TAG is "v0.1.3"
+  CURRENT_NORMALIZED="${CURRENT_VERSION#v}"
+  TAG_NORMALIZED="${TAG#v}"
+  if [ "$CURRENT_NORMALIZED" = "$TAG_NORMALIZED" ]; then
+    log "Already up to date ($TAG)"
+    exit 0
+  fi
+fi
+
+log "Latest: $TAG"
+
+# --- Step 4: Download binary (only reached if needed) ---
+
 URL="https://github.com/${REPO}/releases/download/${TAG}/${BINARY}"
-
-echo "Downloading ${BINARY} (${TAG})..."
 mkdir -p "$BIN_DIR"
-curl -fsSL "$URL" -o "$BIN_PATH"
-chmod +x "$BIN_PATH"
+TMPFILE="$(mktemp "${BIN_DIR}/wt.XXXXXX")"
 
-echo "Installed wt ${TAG} to ${BIN_PATH}"
+cleanup() { if [ -n "$TMPFILE" ]; then rm -f "$TMPFILE"; fi; }
+trap cleanup EXIT
+
+log "Downloading $BINARY..."
+if ! curl -fsSL "$URL" -o "$TMPFILE"; then
+  err "Download failed: $URL"
+  exit 1
+fi
+
+chmod +x "$TMPFILE"
+mv -f "$TMPFILE" "$BIN_PATH"  # rename(2) atomically replaces symlinks without following
+TMPFILE=""  # Disarm cleanup trap — binary is installed
+
+# --- Step 5: Confirm and advise ---
+
+INSTALLED_VERSION="$("$BIN_PATH" --version 2>/dev/null || echo "$TAG")"
+
+if [ "$INSTALL_TYPE" = "update" ] && [ -n "$CURRENT_VERSION" ]; then
+  log "Updated wt: $CURRENT_VERSION -> $INSTALLED_VERSION"
+else
+  log "Installed wt $INSTALLED_VERSION to $BIN_PATH"
+fi
 
 # PATH hint
 case ":$PATH:" in
   *":$BIN_DIR:"*) ;;
   *)
-    echo ""
-    echo "Add ~/.local/bin to your PATH:"
-    echo "  export PATH=\"\$HOME/.local/bin:\$PATH\""
+    log ""
+    log "Add ~/.local/bin to your PATH:"
+    log "  export PATH=\"\$HOME/.local/bin:\$PATH\""
     ;;
 esac
 
-echo ""
-echo "Set up shell integration (recommended):"
-echo "  wt shell-init >> ~/.zshrc && source ~/.zshrc"
+# Shell integration hint (only for fresh installs, not updates)
+if [ "$INSTALL_TYPE" != "update" ]; then
+  case "$SHELL" in
+    */zsh)  RC_FILE="~/.zshrc" ;;
+    */bash) RC_FILE="~/.bashrc" ;;
+    *)      RC_FILE="your shell's rc file" ;;
+  esac
+  log ""
+  log "Set up shell integration (recommended):"
+  log "  wt shell-init >> $RC_FILE && source $RC_FILE"
+fi

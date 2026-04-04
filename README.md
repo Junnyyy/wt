@@ -20,6 +20,8 @@ $ wt list
 curl -fsSL https://raw.githubusercontent.com/Junnyyy/wt/main/install.sh | bash
 ```
 
+Run the same command to update to the latest version. It will skip the download if you're already up to date.
+
 ### From source
 
 Requires [Bun](https://bun.sh).
