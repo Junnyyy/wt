@@ -2,6 +2,7 @@ import { Console, Effect } from "effect"
 import { GitWorktreeService } from "../services/GitWorktree.ts"
 import { ConfigService } from "../services/Config.ts"
 import { ProcessService } from "../services/Process.ts"
+import { DirtyWorktreeError, GitError, WorktreeNotFoundError } from "../errors/index.ts"
 import { bold, dim, green, yellow } from "../utils/format.ts"
 import { fail } from "../utils/exit.ts"
 
@@ -14,16 +15,24 @@ export const removeHandler = (branch: string, force: boolean) =>
     const root = yield* git.getRepoRoot()
     const cfg = yield* config.load(root)
 
+    const worktrees = yield* git.list()
+    const found = worktrees.find((w) => w.branch === branch)
+    if (!found) {
+      return yield* new WorktreeNotFoundError({ branch })
+    }
+    if (found.isMain) {
+      return yield* new GitError({ message: "Cannot remove the main worktree" })
+    }
+    if (found.isDirty && !force) {
+      return yield* new DirtyWorktreeError({ branch, path: found.path })
+    }
+
     // Run pre-remove hook
     if (cfg.hooks.preRemove) {
-      const worktrees = yield* git.listBasic()
-      const found = worktrees.find((w) => w.branch === branch)
-      if (found) {
-        yield* Console.log(`Running: ${dim(cfg.hooks.preRemove)}`)
-        yield* proc.execInDir(found.path, ["sh", "-c", cfg.hooks.preRemove]).pipe(
-          Effect.catchAll((e) => Console.log(`${yellow("!")} pre-remove hook failed: ${e}`)),
-        )
-      }
+      yield* Console.log(`Running: ${dim(cfg.hooks.preRemove)}`)
+      yield* proc.execInDir(found.path, ["sh", "-c", cfg.hooks.preRemove]).pipe(
+        Effect.catchAll((e) => Console.log(`${yellow("!")} pre-remove hook failed: ${e}`)),
+      )
     }
 
     yield* git.remove(branch, force)

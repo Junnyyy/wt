@@ -198,6 +198,47 @@ describe("GitWorktreeService.list", () => {
 })
 
 describe("GitWorktreeService.add", () => {
+  test("excludes managed worktree directory from main status", async () => {
+    const origCwd = process.cwd()
+    process.chdir(repoDir)
+    try {
+      await Effect.runPromise(
+        Effect.gen(function* () {
+          const git = yield* GitWorktreeService
+          return yield* git.add("status-clean")
+        }).pipe(Effect.provide(GitLayer)),
+      )
+
+      const status = await gitCmd("git status --porcelain")
+      expect(status).not.toContain(".worktrees/")
+      expect(status.trim()).toBe("")
+    } finally {
+      process.chdir(origCwd)
+    }
+  })
+
+  test("adds from a linked worktree whose .git is a file", async () => {
+    const firstPath = join(repoDir, ".worktrees", "first")
+    await gitCmd(`git worktree add -b first "${firstPath}"`)
+
+    const origCwd = process.cwd()
+    process.chdir(firstPath)
+    try {
+      await Effect.runPromise(
+        Effect.gen(function* () {
+          const git = yield* GitWorktreeService
+          return yield* git.add("second")
+        }).pipe(Effect.provide(GitLayer)),
+      )
+
+      const status = await gitCmd("git status --porcelain", firstPath)
+      expect(status).not.toContain(".worktrees/")
+      expect(status.trim()).toBe("")
+    } finally {
+      process.chdir(origCwd)
+    }
+  })
+
   test("creates new branch worktree and directory exists", async () => {
     const wtPath = join(repoDir, ".worktrees", "new-feature")
     await gitCmd(`git worktree add -b new-feature "${wtPath}"`)

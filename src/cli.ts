@@ -9,6 +9,18 @@ import { shellInitHandler } from "./commands/shell-init.ts"
 import { tuiHandler } from "./commands/tui.ts"
 import pkg from "../package.json"
 
+export function shouldLaunchTui({
+  stdoutIsTTY,
+  stderrIsTTY,
+  forceTui = false,
+}: {
+  stdoutIsTTY: boolean | undefined
+  stderrIsTTY: boolean | undefined
+  forceTui?: boolean
+}): boolean {
+  return stdoutIsTTY === true || (forceTui && stderrIsTTY === true)
+}
+
 // --- Arguments & Options ---
 
 const branchArg = Args.text({ name: "branch" })
@@ -66,7 +78,13 @@ const rootCommand = Command.make(
   {},
   () =>
     // If stdout is a TTY, launch interactive TUI; otherwise show list
-    process.stderr.isTTY ? tuiHandler() : listHandler(),
+    shouldLaunchTui({
+      stdoutIsTTY: process.stdout.isTTY,
+      stderrIsTTY: process.stderr.isTTY,
+      forceTui: process.env.WT_TUI === "1",
+    })
+      ? tuiHandler()
+      : listHandler(),
 )
 
 const command = rootCommand.pipe(

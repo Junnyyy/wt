@@ -50,6 +50,18 @@ describe("uninstall.sh", () => {
     expect(exists).toBeNull()
   })
 
+  test("removes dangling symlink", async () => {
+    await mkdir(fakeBinDir, { recursive: true })
+    await symlink(join(fakeHome, "missing-wt-binary"), fakeBinPath)
+
+    const { exitCode, stdout } = await runUninstall()
+    expect(exitCode).toBe(0)
+    expect(stdout).toContain("Removed")
+
+    const exists = await lstat(fakeBinPath).catch(() => null)
+    expect(exists).toBeNull()
+  })
+
   test("idempotent when nothing exists", async () => {
     const { exitCode, stdout } = await runUninstall()
     expect(exitCode).toBe(0)

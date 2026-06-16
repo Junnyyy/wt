@@ -1,7 +1,9 @@
 import { Effect } from "effect"
+import { dirname, isAbsolute, relative } from "path"
 import { GitError, WorktreeNotFoundError, WorktreeExistsError, DirtyWorktreeError } from "../errors/index.ts"
 import { ProcessService } from "./Process.ts"
 import { resolveWorktreePath } from "../utils/paths.ts"
+import { addGitInfoExcludePatterns } from "../utils/git-exclude.ts"
 import type { WorktreeInfo } from "../types/index.ts"
 
 export class GitWorktreeService extends Effect.Service<GitWorktreeService>()("GitWorktreeService", {
@@ -56,6 +58,12 @@ export class GitWorktreeService extends Effect.Service<GitWorktreeService>()("Gi
             Effect.map(() => true),
             Effect.catchAll(() => Effect.succeed(false)),
           )
+
+        const worktreeDirPattern = relative(root, dirname(wtPath)).replace(/\\/g, "/")
+        if (worktreeDirPattern && !worktreeDirPattern.startsWith("..") && !isAbsolute(worktreeDirPattern)) {
+          const pattern = worktreeDirPattern.endsWith("/") ? worktreeDirPattern : `${worktreeDirPattern}/`
+          yield* addGitInfoExcludePatterns(root, [pattern], proc)
+        }
 
         const args = branchExists
           ? ["git", "worktree", "add", wtPath, branch]

@@ -3,12 +3,12 @@ set -euo pipefail
 
 BIN_PATH="$HOME/.local/bin/wt"
 
-if [ ! -e "$BIN_PATH" ]; then
+if [ ! -e "$BIN_PATH" ] && [ ! -L "$BIN_PATH" ]; then
   echo "Nothing to remove: $BIN_PATH does not exist"
   exit 0
 fi
 
-if [ -e "$BIN_PATH" ] && [ ! -L "$BIN_PATH" ]; then
+if [ ! -L "$BIN_PATH" ]; then
   echo "Warning: $BIN_PATH is not a symlink — it was not installed by wt."
   echo "Inspect with: ls -la $BIN_PATH"
   echo "Remove manually if you're sure: rm $BIN_PATH"
