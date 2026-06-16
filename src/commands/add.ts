@@ -5,6 +5,7 @@ import { ConfigService } from "../services/Config.ts"
 import { ProcessService } from "../services/Process.ts"
 import { green, dim, bold, yellow } from "../utils/format.ts"
 import { fail } from "../utils/exit.ts"
+import { addGitInfoExcludePatterns } from "../utils/git-exclude.ts"
 
 export const addHandler = (branch: string, base: Option.Option<string>) =>
   Effect.gen(function* () {
@@ -20,6 +21,8 @@ export const addHandler = (branch: string, base: Option.Option<string>) =>
     yield* Console.log(`Creating worktree for branch ${bold(branch)}...`)
 
     const wt = yield* git.add(branch, baseBranch, cfg.worktree.dir)
+
+    yield* addGitInfoExcludePatterns(wt.path, cfg.symlinks.patterns, proc)
 
     // Setup symlinks
     const results = yield* symlinks.setup(wt.path, root, cfg.symlinks.patterns)
