@@ -12,7 +12,7 @@ wt() {
     fi
   elif [ $# -eq 0 ]; then
     local dir
-    dir=$(command wt)
+    dir=$(WT_TUI=1 command wt)
     if [ -n "$dir" ] && [ -d "$dir" ]; then
       cd "$dir"
     fi

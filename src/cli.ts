@@ -11,11 +11,14 @@ import pkg from "../package.json"
 
 export function shouldLaunchTui({
   stdoutIsTTY,
+  stderrIsTTY,
+  forceTui = false,
 }: {
   stdoutIsTTY: boolean | undefined
   stderrIsTTY: boolean | undefined
+  forceTui?: boolean
 }): boolean {
-  return stdoutIsTTY === true
+  return stdoutIsTTY === true || (forceTui && stderrIsTTY === true)
 }
 
 // --- Arguments & Options ---
@@ -75,7 +78,11 @@ const rootCommand = Command.make(
   {},
   () =>
     // If stdout is a TTY, launch interactive TUI; otherwise show list
-    shouldLaunchTui({ stdoutIsTTY: process.stdout.isTTY, stderrIsTTY: process.stderr.isTTY })
+    shouldLaunchTui({
+      stdoutIsTTY: process.stdout.isTTY,
+      stderrIsTTY: process.stderr.isTTY,
+      forceTui: process.env.WT_TUI === "1",
+    })
       ? tuiHandler()
       : listHandler(),
 )

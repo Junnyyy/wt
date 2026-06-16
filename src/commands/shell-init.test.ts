@@ -56,6 +56,7 @@ test("shell-init output handles wt cd, bare wt, and passthrough cases", async ()
   expect(output).toContain('"$1" = "cd"')
   // bare wt case
   expect(output).toContain("$# -eq 0")
+  expect(output).toContain("WT_TUI=1 command wt")
   // passthrough case
   expect(output).toContain('command wt "$@"')
 })
