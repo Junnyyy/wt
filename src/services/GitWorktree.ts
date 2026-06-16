@@ -1,4 +1,6 @@
 import { Effect } from "effect"
+import { appendFile, mkdir, readFile } from "node:fs/promises"
+import { dirname, isAbsolute, join, relative } from "path"
 import { GitError, WorktreeNotFoundError, WorktreeExistsError, DirtyWorktreeError } from "../errors/index.ts"
 import { ProcessService } from "./Process.ts"
 import { resolveWorktreePath } from "../utils/paths.ts"
@@ -56,6 +58,8 @@ export class GitWorktreeService extends Effect.Service<GitWorktreeService>()("Gi
             Effect.map(() => true),
             Effect.catchAll(() => Effect.succeed(false)),
           )
+
+        yield* ensureWorktreeDirExcluded(root, wtPath, proc)
 
         const args = branchExists
           ? ["git", "worktree", "add", wtPath, branch]
@@ -122,6 +126,49 @@ export class GitWorktreeService extends Effect.Service<GitWorktreeService>()("Gi
   }),
   dependencies: [ProcessService.Default],
 }) {}
+
+function ensureWorktreeDirExcluded(root: string, wtPath: string, proc: ProcessService): Effect.Effect<void, GitError> {
+  const worktreeDir = relative(root, dirname(wtPath)).replace(/\\/g, "/")
+  if (!worktreeDir || worktreeDir.startsWith("..") || isAbsolute(worktreeDir)) {
+    return Effect.void
+  }
+
+  const pattern = worktreeDir.endsWith("/") ? worktreeDir : `${worktreeDir}/`
+
+  return Effect.gen(function* () {
+    const excludePath = yield* proc.execInDir(root, ["git", "rev-parse", "--git-path", "info/exclude"]).pipe(
+      Effect.map((path) => {
+        const trimmed = path.trim()
+        return isAbsolute(trimmed) ? trimmed : join(root, trimmed)
+      }),
+      Effect.mapError((cause) =>
+        new GitError({
+          message: "Failed to resolve git exclude path",
+          command: "git rev-parse --git-path info/exclude",
+          cause,
+        }),
+      ),
+    )
+
+    yield* Effect.tryPromise({
+      try: async () => {
+        await mkdir(dirname(excludePath), { recursive: true })
+        const existing = await readFile(excludePath, "utf-8").catch(() => "")
+        const lines = existing.split(/\r?\n/)
+        if (lines.includes(pattern)) return
+
+        const prefix = existing.length === 0 || existing.endsWith("\n") ? "" : "\n"
+        await appendFile(excludePath, `${prefix}${pattern}\n`)
+      },
+      catch: (cause) =>
+        new GitError({
+          message: `Failed to exclude managed worktree directory '${pattern}'`,
+          command: "git info exclude",
+          cause,
+        }),
+    })
+  })
+}
 
 export function parseWorktreeList(output: string): WorktreeInfo[] {
   if (!output.trim()) return []
