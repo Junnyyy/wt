@@ -1,7 +1,30 @@
-import { test, expect, describe } from "bun:test"
+import { afterEach, beforeEach, test, expect, describe } from "bun:test"
 import { bold, dim, green, yellow, red, cyan, padEnd } from "./format.ts"
 
+const originalIsTTY = process.stdout.isTTY
+
+function setStdoutIsTTY(value: boolean | undefined) {
+  Object.defineProperty(process.stdout, "isTTY", {
+    configurable: true,
+    value,
+  })
+}
+
+beforeEach(() => {
+  setStdoutIsTTY(true)
+})
+
+afterEach(() => {
+  setStdoutIsTTY(originalIsTTY)
+})
+
 describe("ANSI formatting", () => {
+  test("omits color codes when stdout is not a TTY", () => {
+    setStdoutIsTTY(false)
+
+    expect(green("hello")).toBe("hello")
+  })
+
   test("bold wraps with bold codes", () => {
     expect(bold("hello")).toBe("\x1b[1mhello\x1b[0m")
   })
